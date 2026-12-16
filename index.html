@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>J.A.R.V.I.S. // MARK-85 TACTICAL OS</title>
+  <style>
+    :root {
+      --cyan: #38e4ff;
+      --cyan-dim: rgba(56, 228, 255, 0.25);
+      --gold: #ffae42;
+      --emerald: #00ffaa;
+      --bg-dark: #020812;
+      --panel-bg: rgba(6, 22, 38, 0.88);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: radial-gradient(circle at 75% 20%, #0a2942 0%, #020812 75%);
+      color: #d7f5ff;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      padding: 12px;
+      overflow: hidden;
+    }
+
+    .hud-wrapper {
+      display: grid;
+      grid-template-columns: 290px 1fr;
+      grid-template-rows: auto 1fr auto;
+      gap: 12px;
+      height: 100%;
+      border: 1px solid var(--cyan-dim);
+      padding: 12px;
+      background: rgba(2, 10, 20, 0.7);
+      box-shadow: inset 0 0 35px rgba(56, 228, 255, 0.12);
+    }
+
+    @media (max-width: 700px) {
+      .hud-wrapper {
+        grid-template-columns: 1fr;
+        grid-template-rows: auto 1fr auto;
+      }
+      .sidebar { display: none !important; }
+    }
+
+    /* Header */
+    .header {
+      grid-column: 1 / -1;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--cyan-dim);
+      padding-bottom: 10px;
+    }
+
+    .brand-tag {
+      font-family: 'Consolas', monospace;
+      font-size: 0.7rem;
+      color: var(--gold);
+      letter-spacing: 2px;
+    }
+
+    h1 {
+      font-family: 'Consolas', monospace;
+      font-size: 1.45rem;
+      color: var(--cyan);
+      letter-spacing: 4px;
+      text-shadow: 0 0 12px rgba(56, 228, 255, 0.7);
+    }
+
+    .header-right {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    #clock {
+      font-family: 'Consolas', monospace;
+      font-size: 0.84rem;
+      color: #8ce2ff;
+      text-align: right;
+    }
+
+    /* Left Tactical Sidebar */
+    .sidebar {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      border-right: 1px solid var(--cyan-dim);
+      padding-right: 12px;
+      overflow-y: auto;
+    }
+
+    .panel {
+      background: var(--panel-bg);
+      border: 1px solid rgba(56, 228, 255, 0.22);
+      border-left: 3px solid var(--cyan);
+      padding: 10px;
+      border-radius: 3px;
+    }
+
+    .panel-title {
+      font-family: 'Consolas', monospace;
+      font-size: 0.72rem;
+      color: var(--gold);
+      letter-spacing: 1.5px;
+      margin-bottom: 8px;
+      text-transform: uppercase;
+    }
+
+    /* Arc Reactor */
+    .reactor-box {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 12px 0;
+    }
+
+    .reactor {
+      position: relative;
+      width: 106px;
+      height: 106px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    .ring { position: absolute; border-radius: 50%; }
+    .ring-1 {
+      width: 104px; height: 104px;
+      border: 1px dashed var(--cyan);
+      animation: spinCW 14s linear infinite;
+    }
+    .ring-2 {
+      width: 80px; height: 80px;
+      border: 2px solid #147ea3;
+      border-top-color: var(--gold);
+      border-bottom-color: var(--gold);
+      animation: spinCCW 6s linear infinite;
+    }
+    .ring-3 {
+      width: 56px; height: 56px;
+      border: 1px solid var(--cyan);
+    }
+    .core {
+      width: 30px; height: 30px;
+      border-radius: 50%;
+      background: radial-gradient(circle, #ffffff 20%, var(--cyan) 85%);
+      box-shadow: 0 0 20px var(--cyan);
+      transition: all 0.2s ease;
+    }
+
+    .reactor.speaking .core {
+      background: radial-gradient(circle, #ffffff 20%, var(--emerald) 85%);
+      box-shadow: 0 0 30px var(--emerald);
+      transform: scale(1.2);
+    }
+
+    .reactor.listening .core {
+      background: radial-gradient(circle, #ffffff 20%, var(--gold) 85%);
+      box-shadow: 0 0 28px var(--gold);
+      transform: scale(1.12);
+    }
+
+    @keyframes spinCW { 100% { transform: rotate(360deg); } }
+    @keyframes spinCCW { 100% { transform: rotate(-360deg); } }
+
+    .visualizer {
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      gap: 4px;
+      height: 22px;
+      margin-top: 10px;
+    }
+
+    .bar {
+      width: 4px;
+      height: 6px;
+      background: var(--cyan);
+      border-radius: 2px;
+      transition: height 0.1s ease;
+    }
+
+    .telemetry-row {
+      display: flex;
+      justify-content: space-between;
+      font-family: 'Consolas', monospace;
+      font-size: 0.75rem;
+      margin-bottom: 5px;
+      color: #a9e8ff;
+    }
+
+    .quick-cmd {
+      font-family: 'Consolas', monospace;
+      font-size: 0.71rem;
+      color: #7ccbe6;
+      line-height: 1.55;
+    }
+
+    /* Main Console */
+    .console-area {
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+      overflow: hidden;
+    }
+
+    .status-strip {
+      display: flex;
+      justify-content: space-between;
+      background: rgba(12, 42, 66, 0.65);
+      border-left: 3px solid var(--gold);
+      padding: 6px 10px;
+      font-family: 'Consolas', monospace;
+      font-size: 0.75rem;
+      color: var(--cyan);
+      margin-bottom: 8px;
+    }
+
+    #chat {
+      flex: 1;
+      background: rgba(3, 13, 24, 0.92);
+      border: 1px solid #13405e;
+      border-radius: 4px;
+      padding: 14px;
+      overflow-y: auto;
+      font-size: 0.94rem;
+      line-height: 1.55;
+    }
+
+    #chat::-webkit-scrollbar { width: 6px; }
+    #chat::-webkit-scrollbar-thumb { background: #1c5b80; border-radius: 3px; }
+
+    .msg { margin-bottom: 10px; }
+    .sender-jarvis { color: var(--cyan); font-weight: bold; font-family: 'Consolas', monospace; }
+    .sender-you { color: var(--gold); font-weight: bold; font-family: 'Consolas', monospace; }
+    .sender-system { color: var(--emerald); font-weight: bold; font-family: 'Consolas', monospace; font-size: 0.82rem; }
+
+    /* Controls */
+    .controls {
+      grid-column: 1 / -1;
+      display: flex;
+      gap: 8px;
+      padding-top: 8px;
+      border-top: 1px solid var(--cyan-dim);
+      flex-wrap: wrap;
+    }
+
+    input {
+      flex: 1;
+      min-width: 220px;
+      background: #091d2e;
+      color: #ffffff;
+      border: 1px solid #1e567a;
+      border-radius: 4px;
+      padding: 10px 12px;
+      font-size: 0.92rem;
+      outline: none;
+    }
+
+    input:focus {
+      border-color: var(--cyan);
+      box-shadow: 0 0 10px rgba(56, 228, 255, 0.25);
+    }
+
+    button {
+      padding: 8px 14px;
+      background: #0d354d;
+      border: 1px solid rgba(56, 228, 255, 0.35);
+      border-radius: 4px;
+      color: #e6f9ff;
+      font-family: 'Consolas', monospace;
+      font-size: 0.78rem;
+      font-weight: bold;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    button:hover {
+      border-color: var(--cyan);
+      filter: brightness(1.25);
+    }
+
+    .btn-send { background: #0a6d94; }
+    .btn-voice.active { background: #9e1f2e; border-color: #ff6b6b; }
+  </style>
+</head>
+<body>
+  <div class="hud-wrapper">
+    <!-- Top Header -->
+    <div class="header">
+      <div>
+        <div class="brand-tag">STARK INDUSTRIES // MARK-85 CLOUD HUD</div>
+        <h1>J.A.R.V.I.S.</h1>
+      </div>
+      <div class="header-right">
+        <div id="clock">INITIALIZING...</div>
+        <button id="dockBtn" title="Snap to Corner Widget">↘ HUD</button>
+      </div>
+    </div>
+
+    <!-- Left Telemetry Sidebar -->
+    <div class="sidebar">
+      <div class="panel reactor-box">
+        <div class="reactor" id="reactor" title="Click to toggle microphone">
+          <div class="ring ring-1"></div>
+          <div class="ring ring-2"></div>
+          <div class="ring ring-3"></div>
+          <div class="core"></div>
+        </div>
+        <div class="visualizer" id="visualizer">
+          <div class="bar"></div><div class="bar"></div><div class="bar"></div>
+          <div class="bar"></div><div class="bar"></div><div class="bar"></div>
+          <div class="bar"></div><div class="bar"></div><div class="bar"></div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-title">System Telemetry</div>
+        <div class="telemetry-row"><span>POWER CORE:</span><span id="batteryStat">100%</span></div>
+        <div class="telemetry-row"><span>NET UPLINK:</span><span id="netStat">ONLINE</span></div>
+        <div class="telemetry-row"><span>SHORTCUTS:</span><span id="shortcutStat">0 SAVED</span></div>
+        <div class="telemetry-row"><span>MEMORY LOGS:</span><span id="memStat">0 NOTES</span></div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-title">Stark Protocols</div>
+        <div class="quick-cmd">
+          • "Jarvis, search FCB"<br>
+          • "Start study mode"<br>
+          • "Shortcut code to github.com"<br>
+          • "Open code" / "List shortcuts"<br>
+          • "Timer for 5 minutes"<br>
+          • "Convert 15 km to miles"<br>
+          • "Weather in Mumbai"<br>
+          • "Remember: physics test Friday"
+        </div>
+      </div>
+    </div>
+
+    <!-- Center Console -->
+    <div class="console-area">
+      <div class="status-strip">
+        <span id="statusLabel">CLICK ANYWHERE TO ACTIVATE HANDS-FREE VOICE</span>
+        <span id="aiModeLabel">CORE: STARK TACTICAL AI</span>
+      </div>
+      <div id="chat"></div>
+    </div>
+
+    <!-- Bottom Controls -->
+    <div class="controls">
+      <input type="text" id="entry" placeholder="Say 'Jarvis...' or type command (e.g. 'search FCB', 'start study mode', 'shortcut notes to notion.so')..." />
+      <button class="btn-send" id="sendBtn">SEND</button>
+      <button class="btn-voice" id="voiceBtn">VOICE: AUTO</button>
+      <button id="apiBtn">API KEY</button>
+      <button id="clearBtn">CLEAR</button>
+    </div>
+  </div>
+
+  <script>
